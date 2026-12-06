@@ -1,0 +1,2020 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SHAH-NESHIN (شاه‌نشین) — Royal Chess UI/UX & Playable Prototype</title>
+  <link rel="icon" href="assets/shah-neshin-icon.png" />
+  <link rel="apple-touch-icon" href="assets/shah-neshin-icon.png" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-primary: #111215;
+      --bg-surface: #181A1F;
+      --bg-elevated: #21242B;
+      --gold: #C5A059;
+      --gold-light: #DFBE7B;
+      --gold-dim: rgba(197, 160, 89, 0.22);
+      --ivory: #F4EFE6;
+      --muted: #9CA3AF;
+      --legal-green: #1B4D3E;
+      --legal-green-bright: #2B7A62;
+      --danger-red: #8B2635;
+      --danger-red-bright: #C93B4B;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--ivory);
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .font-display {
+      font-family: 'Cinzel', Georgia, serif;
+    }
+    .gold-gradient-text {
+      background: linear-gradient(135deg, #DFBE7B 0%, #C5A059 55%, #9B7B3C 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .royal-card {
+      background: linear-gradient(180deg, rgba(33, 36, 43, 0.92) 0%, rgba(24, 26, 31, 0.96) 100%);
+      border: 1px solid rgba(197, 160, 89, 0.2);
+      border-radius: 14px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+    .royal-btn-primary {
+      background: linear-gradient(135deg, #C5A059 0%, #A9833E 100%);
+      color: #111215;
+      font-weight: 600;
+      border-radius: 10px;
+      transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
+    }
+    .royal-btn-primary:hover {
+      filter: brightness(1.08);
+      box-shadow: 0 4px 18px rgba(197, 160, 89, 0.28);
+    }
+    .royal-btn-primary:active {
+      transform: scale(0.98);
+    }
+    .royal-btn-ghost {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(197, 160, 89, 0.28);
+      color: var(--ivory);
+      border-radius: 10px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .royal-btn-ghost:hover {
+      background: rgba(197, 160, 89, 0.12);
+      border-color: rgba(197, 160, 89, 0.55);
+    }
+
+    /* Splash Animations */
+    @keyframes kingFadeIn {
+      0% { opacity: 0; transform: scale(0.9) translateY(8px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes lightSweep {
+      0% { transform: translateX(-120%) skewX(-20deg); opacity: 0; }
+      40% { opacity: 0.45; }
+      100% { transform: translateX(220%) skewX(-20deg); opacity: 0; }
+    }
+    @keyframes progressFill {
+      0% { width: 0%; }
+      100% { width: 100%; }
+    }
+    .animate-king { animation: kingFadeIn 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .animate-sweep { animation: lightSweep 1.3s ease-in-out 0.3s forwards; }
+    .animate-progress { animation: progressFill 1.5s ease-out forwards; }
+
+    /* Chessboard Themes */
+    .board-theme-royal .sq-light { background-color: #363942; }
+    .board-theme-royal .sq-dark { background-color: #1A1C22; }
+    .board-theme-royal .board-frame {
+      border: 2px solid rgba(197, 160, 89, 0.45);
+      box-shadow: 0 18px 45px rgba(0,0,0,0.65), inset 0 0 0 1px rgba(197,160,89,0.18);
+    }
+
+    .board-theme-classic .sq-light { background-color: #EEDCC4; }
+    .board-theme-classic .sq-dark { background-color: #7A5230; }
+    .board-theme-classic .board-frame {
+      border: 3px solid #53351C;
+      box-shadow: 0 18px 45px rgba(0,0,0,0.6);
+    }
+
+    .board-theme-modern .sq-light { background-color: #9CA3AF; }
+    .board-theme-modern .sq-dark { background-color: #2B2E36; }
+    .board-theme-modern .board-frame {
+      border: 2px solid #4B5563;
+      box-shadow: 0 18px 45px rgba(0,0,0,0.6);
+    }
+
+    .chess-square {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      cursor: pointer;
+      transition: background-color 0.12s ease;
+    }
+    .chess-square.selected {
+      box-shadow: inset 0 0 0 3px #C5A059;
+      background-color: rgba(197, 160, 89, 0.28) !important;
+    }
+    .chess-square.last-move {
+      background-color: rgba(197, 160, 89, 0.19) !important;
+    }
+    .chess-square.in-check {
+      background: radial-gradient(circle, rgba(201, 59, 75, 0.85) 0%, rgba(139, 38, 53, 0.65) 65%, transparent 100%) !important;
+    }
+    .legal-dot {
+      width: 28%;
+      height: 28%;
+      border-radius: 9999px;
+      background-color: rgba(43, 122, 98, 0.85);
+      border: 2px solid rgba(244, 239, 230, 0.35);
+      pointer-events: none;
+    }
+    .legal-capture-ring {
+      position: absolute;
+      inset: 7%;
+      border-radius: 9999px;
+      border: 3px solid rgba(43, 122, 98, 0.9);
+      pointer-events: none;
+    }
+    .piece-3d-shadow {
+      filter: drop-shadow(0 5px 4px rgba(0, 0, 0, 0.65));
+      transition: transform 0.14s ease;
+    }
+    .chess-square:hover .piece-3d-shadow {
+      transform: translateY(-2px) scale(1.03);
+    }
+    .piece-2d-flat {
+      filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
+    }
+
+    /* High contrast accessibility mode */
+    body.high-contrast .royal-card {
+      border-color: #DFBE7B;
+      background: #0D0E10;
+    }
+    body.reduced-motion * {
+      animation: none !important;
+      transition: none !important;
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #111215; }
+    ::-webkit-scrollbar-thumb { background: #2D313B; border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: #C5A059; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- SPLASH SCREEN OVERLAY -->
+  <div id="splash-screen" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#111215] px-6">
+    <div class="relative flex flex-col items-center">
+      <!-- Subtle radial glow -->
+      <div class="absolute -inset-12 rounded-full bg-[#C5A059]/10 blur-3xl pointer-events-none"></div>
+      <!-- Gold King Emblem -->
+      <div class="relative overflow-hidden p-5 rounded-full animate-king">
+        <div class="absolute inset-0 bg-gradient-to-r from-transparent via-[#DFBE7B]/40 to-transparent animate-sweep pointer-events-none"></div>
+        <svg viewBox="0 0 80 80" class="w-24 h-24 drop-shadow-[0_8px_20px_rgba(197,160,89,0.35)]">
+          <defs>
+            <linearGradient id="splashGold" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#F2D798"/>
+              <stop offset="50%" stop-color="#C5A059"/>
+              <stop offset="100%" stop-color="#8A692C"/>
+            </linearGradient>
+          </defs>
+          <path d="M37 8h6v7h5v5h-5v5c8 2 14 7 14 14 0 5-3 9-7 12l3 13H27l3-13c-4-3-7-7-7-12 0-7 6-12 14-14v-5h-5v-5h5V8z" fill="url(#splashGold)" stroke="#111215" stroke-width="1.5"/>
+          <rect x="22" y="65" width="36" height="6" rx="3" fill="url(#splashGold)" stroke="#111215" stroke-width="1.5"/>
+        </svg>
+      </div>
+      <h1 class="font-display text-3xl sm:text-4xl tracking-[0.22em] font-bold gold-gradient-text mt-4">SHAH-NESHIN</h1>
+      <p class="text-xs sm:text-sm tracking-[0.18em] uppercase text-[#9CA3AF] mt-2">Every Move Matters • شاه‌نشین</p>
+
+      <!-- Thin gold progress bar -->
+      <div class="w-48 h-[2px] bg-[#21242B] rounded-full overflow-hidden mt-8">
+        <div class="h-full bg-gradient-to-r from-[#9B7B3C] via-[#DFBE7B] to-[#C5A059] animate-progress"></div>
+      </div>
+
+      <button id="skip-splash-btn" class="mt-6 text-xs text-[#9CA3AF] hover:text-[#C5A059] transition-colors">
+        Enter App →
+      </button>
+    </div>
+  </div>
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="sticky top-0 z-30 bg-[#111215]/95 backdrop-blur-md border-b border-[#C5A059]/20">
+    <div class="max-w-7xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
+      <!-- Brand -->
+      <button onclick="navigateTo('home')" class="flex items-center gap-2.5 text-left group">
+        <div class="w-8 h-8 rounded-lg bg-[#21242B] border border-[#C5A059]/40 flex items-center justify-center group-hover:border-[#C5A059] transition-colors">
+          <svg viewBox="0 0 40 40" class="w-5 h-5">
+            <path d="M18.5 5h3v3.5h2.5v2.5h-2.5v2.5c4 1 7 3.5 7 7 0 2.5-1.5 4.5-3.5 6l1.5 6.5h-13l1.5-6.5c-2-1.5-3.5-3.5-3.5-6 0-3.5 3-6 7-7V11H16V8.5h2.5V5z" fill="#C5A059"/>
+            <rect x="11" y="33.5" width="18" height="3" rx="1.5" fill="#C5A059"/>
+          </svg>
+        </div>
+        <div>
+          <span class="font-display font-bold tracking-wider text-sm sm:text-base gold-gradient-text block leading-none">SHAH-NESHIN</span>
+          <span class="text-[10px] text-[#9CA3AF] tracking-widest uppercase">شاه‌نشین • Royal Chess</span>
+        </div>
+      </button>
+
+      <!-- Desktop Nav -->
+      <nav class="hidden md:flex items-center gap-1" id="desktop-nav">
+        <button data-nav="home" onclick="navigateTo('home')" class="nav-pill px-3 py-1.5 rounded-lg text-xs font-medium transition-colors">Home</button>
+        <button data-nav="match" onclick="navigateTo('match')" class="nav-pill px-3 py-1.5 rounded-lg text-xs font-medium transition-colors">Play Board</button>
+        <button data-nav="opponents" onclick="navigateTo('opponents')" class="nav-pill px-3 py-1.5 rounded-lg text-xs font-medium transition-colors">AI Opponents</button>
+        <button data-nav="training" onclick="navigateTo('training')" class="nav-pill px-3 py-1.5 rounded-lg text-xs font-medium transition-colors">Training</button>
+        <button data-nav="analysis" onclick="navigateTo('analysis')" class="nav-pill px-3 py-1.5 rounded-lg text-xs font-medium transition-colors">Analysis</button>
+        <button data-nav="profile" onclick="navigateTo('profile')" class="nav-pill px-3 py-1.5 rounded-lg text-xs font-medium transition-colors">Profile</button>
+        <button data-nav="design" onclick="navigateTo('design')" class="nav-pill px-3 py-1.5 rounded-lg text-xs font-medium transition-colors">UI System</button>
+      </nav>
+
+      <!-- Player Mini Badge + Settings -->
+      <div class="flex items-center gap-2">
+        <button onclick="replaySplash()" title="Preview Splash Screen" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] bg-[#21242B] border border-white/10 text-[#9CA3AF] hover:text-[#DFBE7B] hover:border-[#C5A059]/40 transition-colors">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Splash
+        </button>
+        <button onclick="navigateTo('profile')" class="flex items-center gap-2 px-2.5 py-1 rounded-lg bg-[#181A1F] border border-[#C5A059]/25 hover:border-[#C5A059]/60 transition-colors">
+          <div class="w-6 h-6 rounded-full bg-gradient-to-br from-[#C5A059] to-[#7A5B24] text-[#111215] text-xs font-bold flex items-center justify-center">AK</div>
+          <div class="text-left leading-tight hidden sm:block">
+            <div class="text-xs font-medium text-[#F4EFE6]">Arya_K</div>
+            <div class="text-[10px] text-[#C5A059] font-semibold" id="header-elo">1420 ELO</div>
+          </div>
+        </button>
+        <button onclick="navigateTo('settings')" title="Settings" class="p-2 rounded-lg bg-[#181A1F] border border-white/10 hover:border-[#C5A059]/50 text-[#9CA3AF] hover:text-[#F4EFE6] transition-colors">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT AREA -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-5 pb-24 md:pb-8">
+
+    <!-- ==================== VIEW: HOME ==================== -->
+    <section id="view-home" class="space-y-6">
+      <!-- Hero Banner -->
+      <div class="royal-card p-5 sm:p-7 relative overflow-hidden">
+        <div class="absolute right-0 top-0 bottom-0 w-1/2 bg-gradient-to-l from-[#C5A059]/10 to-transparent pointer-events-none"></div>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center relative z-10">
+          <div class="lg:col-span-7 space-y-4">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#C5A059]/15 border border-[#C5A059]/35 text-[#DFBE7B] text-xs font-medium">
+              <span class="w-2 h-2 rounded-full bg-[#C5A059]"></span>
+              Royal Visual Identity • 3D & 2D Staunton • Android & Web
+            </div>
+            <h2 class="font-display text-2xl sm:text-4xl font-bold text-[#F4EFE6] leading-tight">
+              Every Move Matters.<br/>
+              <span class="gold-gradient-text">Master the Royal Board.</span>
+            </h2>
+            <p class="text-sm text-[#9CA3AF] max-w-xl leading-relaxed">
+              Play complete, rule-accurate chess against 12 calibrated AI personas, sharpen your tactics in structured training modules, and review every move with engine-style insights.
+            </p>
+            <div class="flex flex-wrap gap-3 pt-1">
+              <button onclick="startQuickMatch('ai')" class="royal-btn-primary px-5 py-3 text-sm flex items-center gap-2">
+                <i data-lucide="swords" class="w-4 h-4"></i>
+                Play Chess
+              </button>
+              <button onclick="navigateTo('opponents')" class="royal-btn-ghost px-4 py-3 text-sm flex items-center gap-2">
+                <i data-lucide="bot" class="w-4 h-4 text-[#C5A059]"></i>
+                Play vs AI (12 Levels)
+              </button>
+              <button onclick="startQuickMatch('local')" class="royal-btn-ghost px-4 py-3 text-sm flex items-center gap-2">
+                <i data-lucide="users" class="w-4 h-4 text-[#C5A059]"></i>
+                Pass & Play
+              </button>
+            </div>
+          </div>
+
+          <!-- Hero Interactive Mini Preview + Continue Game -->
+          <div class="lg:col-span-5 flex flex-col gap-3">
+            <div id="continue-game-tile" class="hidden p-4 rounded-xl bg-[#111215]/90 border border-[#C5A059]/45 flex items-center justify-between gap-3">
+              <div>
+                <div class="text-[11px] uppercase tracking-wider text-[#C5A059] font-semibold">Saved Match Ready</div>
+                <div class="text-sm font-semibold text-[#F4EFE6] mt-0.5" id="continue-game-subtitle">vs The Strategist (1400)</div>
+                <div class="text-xs text-[#9CA3AF]" id="continue-game-meta">Move 1 • Royal Theme</div>
+              </div>
+              <button onclick="navigateTo('match')" class="royal-btn-primary px-4 py-2 text-xs whitespace-nowrap">
+                Continue →
+              </button>
+            </div>
+
+            <div class="p-4 rounded-xl bg-[#111215]/80 border border-white/10 flex items-center gap-4">
+              <div class="w-16 h-16 rounded-xl bg-gradient-to-br from-[#21242B] to-[#111215] border border-[#C5A059]/40 flex items-center justify-center shrink-0">
+                <svg viewBox="0 0 60 60" class="w-11 h-11">
+                  <path d="M27.5 6h5v5.5h4v4h-4v4c6 1.5 10.5 5.5 10.5 11 0 3.8-2.2 7-5.5 9.2l2.3 10.3H20.2l2.3-10.3c-3.3-2.2-5.5-5.4-5.5-9.2 0-5.5 4.5-9.5 10.5-11v-4h-4v-4h4V6z" fill="#C5A059"/>
+                  <rect x="16" y="51" width="28" height="4.5" rx="2" fill="#C5A059"/>
+                </svg>
+              </div>
+              <div class="flex-1">
+                <div class="text-xs text-[#9CA3AF]">Daily Tactical Challenge</div>
+                <div class="text-sm font-semibold text-[#F4EFE6]">Mate in 2 — Royal Fork</div>
+                <div class="text-xs text-[#2B7A62] mt-0.5">+25 XP • Earn Today's Crown</div>
+              </div>
+              <button onclick="navigateTo('training')" class="royal-btn-ghost px-3 py-1.5 text-xs">Solve</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Secondary Mode Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <button onclick="navigateTo('training')" class="royal-card p-4 text-left hover:border-[#C5A059]/55 transition-all group">
+          <div class="w-10 h-10 rounded-lg bg-[#1B4D3E]/40 border border-[#2B7A62]/40 flex items-center justify-center text-[#DFBE7B] mb-3 group-hover:scale-105 transition-transform">
+            <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+          </div>
+          <div class="font-semibold text-sm text-[#F4EFE6]">Training & Learning</div>
+          <p class="text-xs text-[#9CA3AF] mt-1">Fundamentals, tactics, openings & endgames.</p>
+        </button>
+
+        <button onclick="navigateTo('analysis')" class="royal-card p-4 text-left hover:border-[#C5A059]/55 transition-all group">
+          <div class="w-10 h-10 rounded-lg bg-[#C5A059]/15 border border-[#C5A059]/35 flex items-center justify-center text-[#C5A059] mb-3 group-hover:scale-105 transition-transform">
+            <i data-lucide="line-chart" class="w-5 h-5"></i>
+          </div>
+          <div class="font-semibold text-sm text-[#F4EFE6]">Game Analysis</div>
+          <p class="text-xs text-[#9CA3AF] mt-1">Accuracy score, eval graph & best lines.</p>
+        </button>
+
+        <button onclick="showOnlineModal()" class="royal-card p-4 text-left hover:border-[#C5A059]/55 transition-all group">
+          <div class="w-10 h-10 rounded-lg bg-white/5 border border-white/15 flex items-center justify-center text-[#DFBE7B] mb-3 group-hover:scale-105 transition-transform">
+            <i data-lucide="globe" class="w-5 h-5"></i>
+          </div>
+          <div class="font-semibold text-sm text-[#F4EFE6]">Online & Tournaments</div>
+          <p class="text-xs text-[#9CA3AF] mt-1">Phase 4 roadmap: rooms, matchmaking & brackets.</p>
+        </button>
+
+        <button onclick="navigateTo('design')" class="royal-card p-4 text-left hover:border-[#C5A059]/55 transition-all group">
+          <div class="w-10 h-10 rounded-lg bg-[#8B2635]/25 border border-[#8B2635]/50 flex items-center justify-center text-[#F4EFE6] mb-3 group-hover:scale-105 transition-transform">
+            <i data-lucide="palette" class="w-5 h-5"></i>
+          </div>
+          <div class="font-semibold text-sm text-[#F4EFE6]">UI Design System</div>
+          <p class="text-xs text-[#9CA3AF] mt-1">Color tokens, 3D/2D Staunton & roadmap.</p>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: MATCH / CHESSBOARD ==================== -->
+    <section id="view-match" class="hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- Left/Center: Board Column -->
+        <div class="lg:col-span-7 xl:col-span-7 flex flex-col items-center">
+          <!-- Match Top Bar -->
+          <div class="w-full max-w-[540px] flex items-center justify-between mb-3 gap-2">
+            <button onclick="navigateTo('home')" class="royal-btn-ghost px-3 py-1.5 text-xs flex items-center gap-1.5">
+              <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Menu
+            </button>
+            <div class="flex items-center gap-2">
+              <select id="time-control-select" onchange="changeTimeControl(this.value)" class="bg-[#181A1F] border border-[#C5A059]/30 rounded-lg px-2.5 py-1 text-xs text-[#F4EFE6] focus:outline-none">
+                <option value="600">Rapid 10+0</option>
+                <option value="180">Blitz 3+2</option>
+                <option value="1800">Classical 30+0</option>
+              </select>
+              <span id="match-mode-badge" class="px-2.5 py-1 rounded-lg bg-[#C5A059]/15 border border-[#C5A059]/35 text-[11px] font-medium text-[#DFBE7B]">
+                vs AI
+              </span>
+            </div>
+          </div>
+
+          <!-- Opponent Panel -->
+          <div class="w-full max-w-[540px] royal-card px-3.5 py-2.5 mb-2 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div id="opp-avatar" class="w-9 h-9 rounded-full bg-[#21242B] border border-[#C5A059]/45 flex items-center justify-center text-sm font-bold text-[#DFBE7B]">ST</div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <span id="opp-name" class="text-sm font-semibold text-[#F4EFE6]">The Strategist</span>
+                  <span id="opp-elo" class="text-[11px] px-1.5 py-0.5 rounded bg-[#21242B] text-[#C5A059] font-medium">1400</span>
+                </div>
+                <div id="opp-captured" class="flex items-center gap-0.5 text-xs text-[#9CA3AF] h-4 mt-0.5"></div>
+              </div>
+            </div>
+            <div id="clock-black" class="px-3 py-1.5 rounded-lg bg-[#111215] border border-white/10 font-mono text-sm font-semibold text-[#F4EFE6]">10:00</div>
+          </div>
+
+          <!-- THE 8x8 CHESSBOARD -->
+          <div id="board-wrapper" class="board-theme-royal w-full max-w-[540px]">
+            <div id="chessboard" class="board-frame rounded-xl overflow-hidden grid grid-cols-8 aspect-square w-full relative">
+              <!-- 64 squares injected by JS -->
+            </div>
+          </div>
+
+          <!-- Player Panel -->
+          <div class="w-full max-w-[540px] royal-card px-3.5 py-2.5 mt-2 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-full bg-gradient-to-br from-[#C5A059] to-[#7A5B24] flex items-center justify-center text-sm font-bold text-[#111215]">AK</div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-sm font-semibold text-[#F4EFE6]">Arya_K (You)</span>
+                  <span class="text-[11px] px-1.5 py-0.5 rounded bg-[#21242B] text-[#C5A059] font-medium">1420</span>
+                </div>
+                <div id="player-captured" class="flex items-center gap-0.5 text-xs text-[#9CA3AF] h-4 mt-0.5"></div>
+              </div>
+            </div>
+            <div id="clock-white" class="px-3 py-1.5 rounded-lg bg-[#21242B] border border-[#C5A059]/45 font-mono text-sm font-semibold text-[#DFBE7B]">10:00</div>
+          </div>
+
+          <!-- Bottom Match Controls -->
+          <div class="w-full max-w-[540px] flex flex-wrap items-center justify-between gap-2 mt-3">
+            <div class="flex items-center gap-1.5">
+              <button onclick="flipBoard()" class="royal-btn-ghost px-3 py-2 text-xs flex items-center gap-1.5" title="Flip Board">
+                <i data-lucide="repeat" class="w-3.5 h-3.5"></i> Flip
+              </button>
+              <button id="btn-undo" onclick="undoMove()" class="royal-btn-ghost px-3 py-2 text-xs flex items-center gap-1.5">
+                <i data-lucide="undo-2" class="w-3.5 h-3.5"></i> Undo
+              </button>
+              <button id="btn-hint" onclick="showHint()" class="royal-btn-ghost px-3 py-2 text-xs flex items-center gap-1.5">
+                <i data-lucide="lightbulb" class="w-3.5 h-3.5 text-[#DFBE7B]"></i> Hint
+              </button>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="resetMatch()" class="royal-btn-primary px-3.5 py-2 text-xs flex items-center gap-1.5">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> New Game
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Match Info, Theme Switcher, Move History -->
+        <div class="lg:col-span-5 xl:col-span-5 space-y-4">
+          <!-- Status Banner -->
+          <div id="game-status-card" class="royal-card p-4 border-l-4 border-l-[#C5A059]">
+            <div class="text-[11px] uppercase tracking-wider text-[#9CA3AF]">Match Status</div>
+            <div id="game-status-text" class="text-base font-semibold text-[#F4EFE6] mt-0.5">White to move</div>
+            <div id="ai-dialogue" class="text-xs text-[#DFBE7B] italic mt-1.5">"Let us see how you contest the center." — The Strategist</div>
+          </div>
+
+          <!-- Quick Visual Theme & Piece Switcher -->
+          <div class="royal-card p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-[#9CA3AF]">Board & Piece Style</span>
+              <span class="text-[11px] text-[#C5A059]">Live Switch</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <button onclick="setBoardTheme('royal')" id="theme-btn-royal" class="theme-chip px-2.5 py-2 rounded-lg text-xs font-medium border border-[#C5A059] bg-[#C5A059]/15 text-[#DFBE7B]">Royal</button>
+              <button onclick="setBoardTheme('classic')" id="theme-btn-classic" class="theme-chip px-2.5 py-2 rounded-lg text-xs font-medium border border-white/10 bg-white/5 text-[#9CA3AF]">Classic</button>
+              <button onclick="setBoardTheme('modern')" id="theme-btn-modern" class="theme-chip px-2.5 py-2 rounded-lg text-xs font-medium border border-white/10 bg-white/5 text-[#9CA3AF]">Modern</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <button onclick="setPieceStyle('3d')" id="piece-btn-3d" class="px-2.5 py-2 rounded-lg text-xs font-medium border border-[#C5A059] bg-[#C5A059]/15 text-[#DFBE7B]">3D Royal Staunton</button>
+              <button onclick="setPieceStyle('2d')" id="piece-btn-2d" class="px-2.5 py-2 rounded-lg text-xs font-medium border border-white/10 bg-white/5 text-[#9CA3AF]">2D Classic Flat</button>
+            </div>
+          </div>
+
+          <!-- Move History & PGN -->
+          <div class="royal-card p-4">
+            <div class="flex items-center justify-between mb-2.5">
+              <span class="text-xs font-semibold uppercase tracking-wider text-[#9CA3AF]">Move History</span>
+              <div class="flex items-center gap-1">
+                <button onclick="copyPGN()" class="text-[11px] px-2 py-1 rounded bg-white/5 hover:bg-[#C5A059]/20 text-[#9CA3AF] hover:text-[#DFBE7B] transition-colors">Copy PGN</button>
+                <button onclick="sendMatchToAnalysis()" class="text-[11px] px-2 py-1 rounded bg-[#C5A059]/15 text-[#DFBE7B] hover:bg-[#C5A059]/25 transition-colors">Analyze →</button>
+              </div>
+            </div>
+            <div id="move-history-list" class="h-52 overflow-y-auto bg-[#111215] rounded-lg p-2.5 border border-white/5 text-xs font-mono space-y-1">
+              <div class="text-[#9CA3AF] text-center py-8">Make your opening move on the board.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: AI OPPONENTS (12 PERSONAS) ==================== -->
+    <section id="view-opponents" class="hidden space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <h2 class="font-display text-2xl font-bold text-[#F4EFE6]">AI Opponents</h2>
+          <p class="text-xs sm:text-sm text-[#9CA3AF] mt-1">12 calibrated personas from Beginner (200 ELO) to Legend (2500+ ELO). Select an opponent to start a match.</p>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="filterOpponents('all')" class="opp-filter px-3 py-1.5 rounded-lg text-xs bg-[#C5A059]/20 text-[#DFBE7B] border border-[#C5A059]/40">All (12)</button>
+          <button onclick="filterOpponents('beginner')" class="opp-filter px-3 py-1.5 rounded-lg text-xs bg-white/5 text-[#9CA3AF] border border-white/10">200–800</button>
+          <button onclick="filterOpponents('intermediate')" class="opp-filter px-3 py-1.5 rounded-lg text-xs bg-white/5 text-[#9CA3AF] border border-white/10">1000–1600</button>
+          <button onclick="filterOpponents('master')" class="opp-filter px-3 py-1.5 rounded-lg text-xs bg-white/5 text-[#9CA3AF] border border-white/10">1800–2500+</button>
+        </div>
+      </div>
+      <div id="opponents-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: TRAINING & PUZZLES ==================== -->
+    <section id="view-training" class="hidden space-y-6">
+      <div>
+        <h2 class="font-display text-2xl font-bold text-[#F4EFE6]">Training & Learning Path</h2>
+        <p class="text-xs sm:text-sm text-[#9CA3AF] mt-1">Structured progression: movement → captures → check → checkmate → defense → tactics → openings → endgames.</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Interactive Daily Puzzle -->
+        <div class="lg:col-span-5 royal-card p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="px-2.5 py-1 rounded-full bg-[#1B4D3E]/50 border border-[#2B7A62] text-[11px] text-[#DFBE7B] font-medium">Daily Tactical Puzzle</span>
+            <span class="text-xs text-[#C5A059] font-semibold" id="puzzle-score-badge">Solved: 0 / 2</span>
+          </div>
+          <div>
+            <h3 class="text-base font-semibold text-[#F4EFE6]" id="puzzle-title">Puzzle #1: Royal Fork</h3>
+            <p class="text-xs text-[#9CA3AF] mt-1" id="puzzle-instruction">White to move. Find the Knight move that forks the Black King and Queen!</p>
+          </div>
+          <div id="puzzle-board" class="board-theme-royal board-frame rounded-xl overflow-hidden grid grid-cols-8 aspect-square w-full max-w-[340px] mx-auto"></div>
+          <div class="flex items-center justify-between pt-1">
+            <div id="puzzle-feedback" class="text-xs font-medium text-[#9CA3AF]">Tap a piece to solve</div>
+            <button onclick="nextPuzzle()" class="royal-btn-ghost px-3 py-1.5 text-xs">Next Puzzle →</button>
+          </div>
+        </div>
+
+        <!-- 6 Structured Modules -->
+        <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3.5" id="training-modules-grid">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: GAME ANALYSIS & REVIEW ==================== -->
+    <section id="view-analysis" class="hidden space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="font-display text-2xl font-bold text-[#F4EFE6]">Game Analysis & Review</h2>
+          <p class="text-xs sm:text-sm text-[#9CA3AF] mt-1">Post-game accuracy breakdown, advantage evaluation graph, and beginner-friendly move coaching.</p>
+        </div>
+        <button onclick="navigateTo('match')" class="royal-btn-ghost px-4 py-2 text-xs self-start">Return to Board</button>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        <div class="royal-card p-3.5 text-center">
+          <div class="text-[11px] text-[#9CA3AF]">Accuracy</div>
+          <div class="text-2xl font-bold gold-gradient-text mt-1" id="an-accuracy">84.6%</div>
+        </div>
+        <div class="royal-card p-3.5 text-center">
+          <div class="text-[11px] text-[#2B7A62]">Excellent</div>
+          <div class="text-2xl font-bold text-[#F4EFE6] mt-1" id="an-excellent">9</div>
+        </div>
+        <div class="royal-card p-3.5 text-center">
+          <div class="text-[11px] text-[#9CA3AF]">Good</div>
+          <div class="text-2xl font-bold text-[#F4EFE6] mt-1" id="an-good">11</div>
+        </div>
+        <div class="royal-card p-3.5 text-center">
+          <div class="text-[11px] text-[#DFBE7B]">Inaccuracy</div>
+          <div class="text-2xl font-bold text-[#DFBE7B] mt-1" id="an-inaccuracy">3</div>
+        </div>
+        <div class="royal-card p-3.5 text-center col-span-2 sm:col-span-1">
+          <div class="text-[11px] text-[#C93B4B]">Mistake / Blunder</div>
+          <div class="text-2xl font-bold text-[#C93B4B] mt-1" id="an-blunder">1</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-7 royal-card p-4">
+          <div class="text-xs font-semibold uppercase tracking-wider text-[#9CA3AF] mb-3">Engine Evaluation Across Moves</div>
+          <div class="relative h-64">
+            <canvas id="evalChart"></canvas>
+          </div>
+        </div>
+        <div class="lg:col-span-5 royal-card p-4 flex flex-col justify-between space-y-3">
+          <div>
+            <div class="text-xs font-semibold uppercase tracking-wider text-[#C5A059]">Coach Insight • Key Moment</div>
+            <h3 class="text-base font-semibold text-[#F4EFE6] mt-1" id="an-coach-title">Move 14: Missed Central Fork</h3>
+            <p class="text-xs text-[#9CA3AF] mt-2 leading-relaxed" id="an-coach-desc">
+              Playing <span class="text-[#F4EFE6] font-mono">14. Bd3</span> allowed Black to equalize on the c-file. Instead, <span class="text-[#2B7A62] font-mono font-semibold">14. Nd5!</span> attacks the Queen and threatens c7+, winning a full tempo and +1.8 advantage.
+            </p>
+          </div>
+          <div class="p-3 rounded-lg bg-[#111215] border border-white/10 text-xs space-y-1.5">
+            <div class="flex justify-between"><span class="text-[#9CA3AF]">Played Move:</span><span class="font-mono text-[#DFBE7B]">14. Bd3 (-0.2)</span></div>
+            <div class="flex justify-between"><span class="text-[#9CA3AF]">Best Engine Line:</span><span class="font-mono text-[#2B7A62]">14. Nd5 Qc5 15. b4 (+1.8)</span></div>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="selectAnalysisSample(0)" class="royal-btn-ghost flex-1 py-2 text-xs">Opening Phase</button>
+            <button onclick="selectAnalysisSample(1)" class="royal-btn-ghost flex-1 py-2 text-xs">Tactical Blunder</button>
+            <button onclick="selectAnalysisSample(2)" class="royal-btn-ghost flex-1 py-2 text-xs">Endgame Win</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: PROFILE & STATS ==================== -->
+    <section id="view-profile" class="hidden space-y-5">
+      <div class="royal-card p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="flex items-center gap-4">
+          <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#DFBE7B] to-[#8A692C] text-[#111215] font-display text-2xl font-bold flex items-center justify-center shadow-lg">AK</div>
+          <div>
+            <h2 class="font-display text-xl font-bold text-[#F4EFE6]">Arya_K</h2>
+            <p class="text-xs text-[#9CA3AF]">Balanced Positional Player • Member since Dec 2026</p>
+            <div class="flex items-center gap-2 mt-2">
+              <span class="px-2.5 py-0.5 rounded bg-[#C5A059]/20 text-[#DFBE7B] text-xs font-semibold">Rapid: 1420</span>
+              <span class="px-2.5 py-0.5 rounded bg-white/5 text-[#9CA3AF] text-xs">Blitz: 1365</span>
+              <span class="px-2.5 py-0.5 rounded bg-white/5 text-[#9CA3AF] text-xs">Streak: 4W</span>
+            </div>
+          </div>
+        </div>
+        <div class="text-center sm:text-right">
+          <div class="text-xs text-[#9CA3AF]">Strongest AI Defeated</div>
+          <div class="text-sm font-semibold text-[#C5A059] mt-0.5">The Strategist (1400 ELO)</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-7 royal-card p-4">
+          <div class="text-xs font-semibold uppercase tracking-wider text-[#9CA3AF] mb-3">Rating Progression (Last 6 Months)</div>
+          <div class="relative h-64">
+            <canvas id="ratingChart"></canvas>
+          </div>
+        </div>
+        <div class="lg:col-span-5 royal-card p-4 space-y-3">
+          <div class="text-xs font-semibold uppercase tracking-wider text-[#9CA3AF]">Achievements & Badges</div>
+          <div class="space-y-2.5">
+            <div class="p-3 rounded-lg bg-[#111215] border border-[#C5A059]/30 flex items-center gap-3">
+              <span class="text-xl">👑</span>
+              <div>
+                <div class="text-xs font-semibold text-[#DFBE7B]">Royal Tactician</div>
+                <div class="text-[11px] text-[#9CA3AF]">Win a match without losing your Queen</div>
+              </div>
+            </div>
+            <div class="p-3 rounded-lg bg-[#111215] border border-white/10 flex items-center gap-3">
+              <span class="text-xl">♞</span>
+              <div>
+                <div class="text-xs font-semibold text-[#F4EFE6]">Fork Master</div>
+                <div class="text-[11px] text-[#9CA3AF]">Execute 10 Knight forks in Training</div>
+              </div>
+            </div>
+            <div class="p-3 rounded-lg bg-[#111215] border border-white/10 flex items-center gap-3">
+              <span class="text-xl">🛡️</span>
+              <div>
+                <div class="text-xs font-semibold text-[#F4EFE6]">Endgame Scholar</div>
+                <div class="text-[11px] text-[#9CA3AF]">Complete King & Pawn opposition module</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: SETTINGS ==================== -->
+    <section id="view-settings" class="hidden max-w-3xl mx-auto space-y-4">
+      <h2 class="font-display text-2xl font-bold text-[#F4EFE6]">Settings</h2>
+      <div class="royal-card p-5 space-y-5">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-sm font-medium text-[#F4EFE6]">Sound Effects (Web Audio)</div>
+            <div class="text-xs text-[#9CA3AF]">Subtle move, capture, check, and checkmate audio</div>
+          </div>
+          <button id="toggle-sound" onclick="toggleSetting('sound')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[#C5A059] text-[#111215]">Enabled</button>
+        </div>
+        <div class="flex items-center justify-between border-t border-white/10 pt-4">
+          <div>
+            <div class="text-sm font-medium text-[#F4EFE6]">Board Coordinates (A–H, 1–8)</div>
+            <div class="text-xs text-[#9CA3AF]">Show algebraic rank and file labels</div>
+          </div>
+          <button id="toggle-coords" onclick="toggleSetting('coords')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[#C5A059] text-[#111215]">Enabled</button>
+        </div>
+        <div class="flex items-center justify-between border-t border-white/10 pt-4">
+          <div>
+            <div class="text-sm font-medium text-[#F4EFE6]">High Contrast Mode</div>
+            <div class="text-xs text-[#9CA3AF]">Accessibility boost for borders and text</div>
+          </div>
+          <button id="toggle-contrast" onclick="toggleSetting('contrast')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white/10 text-[#9CA3AF]">Disabled</button>
+        </div>
+        <div class="flex items-center justify-between border-t border-white/10 pt-4">
+          <div>
+            <div class="text-sm font-medium text-[#F4EFE6]">Reduced Motion</div>
+            <div class="text-xs text-[#9CA3AF]">Minimize UI and piece transitions</div>
+          </div>
+          <button id="toggle-motion" onclick="toggleSetting('motion')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white/10 text-[#9CA3AF]">Disabled</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: UI DESIGN SYSTEM ==================== -->
+    <section id="view-design" class="hidden space-y-6">
+      <div>
+        <h2 class="font-display text-2xl font-bold text-[#F4EFE6]">Shah-Neshin UI/UX Design System</h2>
+        <p class="text-xs sm:text-sm text-[#9CA3AF] mt-1">Restrained Royal Luxury — Tokens, Color Palette, Staunton Piece Architecture & Product Roadmap.</p>
+      </div>
+
+      <!-- Color Tokens -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div class="royal-card p-3">
+          <div class="h-14 rounded-lg bg-[#111215] border border-white/15 mb-2"></div>
+          <div class="text-xs font-semibold">Near-Black</div>
+          <div class="text-[11px] font-mono text-[#9CA3AF]">#111215</div>
+        </div>
+        <div class="royal-card p-3">
+          <div class="h-14 rounded-lg bg-[#C5A059] mb-2"></div>
+          <div class="text-xs font-semibold">Matte Gold</div>
+          <div class="text-[11px] font-mono text-[#9CA3AF]">#C5A059</div>
+        </div>
+        <div class="royal-card p-3">
+          <div class="h-14 rounded-lg bg-[#F4EFE6] mb-2"></div>
+          <div class="text-xs font-semibold">Warm Ivory</div>
+          <div class="text-[11px] font-mono text-[#9CA3AF]">#F4EFE6</div>
+        </div>
+        <div class="royal-card p-3">
+          <div class="h-14 rounded-lg bg-[#1B4D3E] mb-2"></div>
+          <div class="text-xs font-semibold">Legal Green</div>
+          <div class="text-[11px] font-mono text-[#9CA3AF]">#1B4D3E</div>
+        </div>
+        <div class="royal-card p-3">
+          <div class="h-14 rounded-lg bg-[#8B2635] mb-2"></div>
+          <div class="text-xs font-semibold">Danger Red</div>
+          <div class="text-[11px] font-mono text-[#9CA3AF]">#8B2635</div>
+        </div>
+        <div class="royal-card p-3">
+          <div class="h-14 rounded-lg bg-[#21242B] border border-white/10 mb-2"></div>
+          <div class="text-xs font-semibold">Elevated Surface</div>
+          <div class="text-[11px] font-mono text-[#9CA3AF]">#21242B</div>
+        </div>
+      </div>
+
+      <!-- Staunton 3D Piece Showcase -->
+      <div class="royal-card p-5">
+        <div class="text-xs font-semibold uppercase tracking-wider text-[#C5A059] mb-3">Staunton-Inspired Piece Lineup (3D Royal Finish)</div>
+        <div id="piece-showcase-grid" class="grid grid-cols-3 sm:grid-cols-6 gap-3 text-center"></div>
+      </div>
+
+      <!-- 4-Phase Roadmap -->
+      <div class="royal-card p-5">
+        <div class="text-xs font-semibold uppercase tracking-wider text-[#C5A059] mb-3">Development Roadmap (Phases 1–4)</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+          <div class="p-3.5 rounded-lg bg-[#111215] border border-[#C5A059]/40">
+            <div class="font-semibold text-[#DFBE7B]">Phase 1 — Core Game</div>
+            <p class="text-[#9CA3AF] mt-1">Splash, Home, 8×8 Board, 6 Staunton pieces, full chess rules, local 2P.</p>
+          </div>
+          <div class="p-3.5 rounded-lg bg-[#111215] border border-white/10">
+            <div class="font-semibold text-[#F4EFE6]">Phase 2 — AI Engine</div>
+            <p class="text-[#9CA3AF] mt-1">Stockfish integration, 12 calibrated ELO profiles, portraits & styles.</p>
+          </div>
+          <div class="p-3.5 rounded-lg bg-[#111215] border border-white/10">
+            <div class="font-semibold text-[#F4EFE6]">Phase 3 — Learning</div>
+            <p class="text-[#9CA3AF] mt-1">Training modules, daily puzzles, post-game review & player profile.</p>
+          </div>
+          <div class="p-3.5 rounded-lg bg-[#111215] border border-white/10">
+            <div class="font-semibold text-[#F4EFE6]">Phase 4 — Online</div>
+            <p class="text-[#9CA3AF] mt-1">Accounts, matchmaking, private rooms, leaderboards & anti-cheat.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MOBILE BOTTOM NAVIGATION -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-[#111215]/95 backdrop-blur-md border-t border-[#C5A059]/25 grid grid-cols-5 h-14">
+    <button onclick="navigateTo('home')" data-mnav="home" class="flex flex-col items-center justify-center text-[10px] text-[#9CA3AF]">
+      <i data-lucide="home" class="w-4 h-4 mb-0.5"></i>Home
+    </button>
+    <button onclick="navigateTo('match')" data-mnav="match" class="flex flex-col items-center justify-center text-[10px] text-[#9CA3AF]">
+      <i data-lucide="grid" class="w-4 h-4 mb-0.5"></i>Play
+    </button>
+    <button onclick="navigateTo('opponents')" data-mnav="opponents" class="flex flex-col items-center justify-center text-[10px] text-[#9CA3AF]">
+      <i data-lucide="bot" class="w-4 h-4 mb-0.5"></i>AI
+    </button>
+    <button onclick="navigateTo('training')" data-mnav="training" class="flex flex-col items-center justify-center text-[10px] text-[#9CA3AF]">
+      <i data-lucide="graduation-cap" class="w-4 h-4 mb-0.5"></i>Learn
+    </button>
+    <button onclick="navigateTo('profile')" data-mnav="profile" class="flex flex-col items-center justify-center text-[10px] text-[#9CA3AF]">
+      <i data-lucide="user" class="w-4 h-4 mb-0.5"></i>Profile
+    </button>
+  </nav>
+
+  <!-- PAWN PROMOTION MODAL -->
+  <div id="promotion-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="royal-card p-5 max-w-xs w-full text-center space-y-4">
+      <h3 class="font-display text-lg font-bold text-[#DFBE7B]">Promote Pawn</h3>
+      <div class="grid grid-cols-4 gap-2" id="promotion-choices"></div>
+    </div>
+  </div>
+
+  <!-- ONLINE PHASE 4 MODAL -->
+  <div id="online-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="royal-card p-6 max-w-md w-full space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-display text-lg font-bold text-[#DFBE7B]">Online Multiplayer (Phase 4)</h3>
+        <button onclick="closeOnlineModal()" class="text-[#9CA3AF] hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <p class="text-xs text-[#9CA3AF] leading-relaxed">
+        In the full release architecture, Online Mode supports authenticated WebSocket rooms, rating-based matchmaking, server-validated clocks, spectators, and tournament brackets.
+      </p>
+      <div class="p-3 rounded-lg bg-[#111215] border border-[#C5A059]/30 flex items-center justify-between">
+        <div>
+          <div class="text-xs font-semibold text-[#F4EFE6]">Private Room Code Preview</div>
+          <div class="font-mono text-sm text-[#C5A059] mt-0.5">SHAH-9482-K</div>
+        </div>
+        <button onclick="showToast('Room invite link copied!')" class="royal-btn-ghost px-3 py-1.5 text-xs">Copy Invite</button>
+      </div>
+      <button onclick="closeOnlineModal()" class="royal-btn-primary w-full py-2.5 text-xs">Got It</button>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="hidden fixed top-16 right-4 z-50 px-4 py-2.5 rounded-xl bg-[#21242B] border border-[#C5A059]/60 text-xs font-medium text-[#F4EFE6] shadow-2xl"></div>
+
+<script>
+// ===================== AUDIO ENGINE (Web Audio API) =====================
+const AudioFX = {
+  ctx: null,
+  enabled: true,
+  init() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) this.ctx = new AC();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+  },
+  play(type) {
+    if (!this.enabled) return;
+    try {
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      if (type === 'move') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(240, now);
+        osc.frequency.exponentialRampToValueAtTime(120, now + 0.08);
+        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.start(now); osc.stop(now + 0.09);
+      } else if (type === 'capture') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(340, now);
+        osc.frequency.exponentialRampToValueAtTime(95, now + 0.12);
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+        osc.start(now); osc.stop(now + 0.13);
+      } else if (type === 'check') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(380, now + 0.18);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+        osc.start(now); osc.stop(now + 0.19);
+      } else if (type === 'win') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(440, now);
+        osc.frequency.setValueAtTime(554.37, now + 0.1);
+        osc.frequency.setValueAtTime(659.25, now + 0.2);
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+        osc.start(now); osc.stop(now + 0.45);
+      }
+    } catch (e) {}
+  }
+};
+
+// ===================== STAUNTON PIECE SVG GENERATOR =====================
+function getPieceSVG(piece, style = '3d') {
+  if (!piece) return '';
+  const isWhite = piece === piece.toUpperCase();
+  const type = piece.toLowerCase();
+  const idSuffix = (isWhite ? 'w' : 'b') + '_' + style;
+  const cls = style === '3d' ? 'piece-3d-shadow w-[82%] h-[82%]' : 'piece-2d-flat w-[78%] h-[78%]';
+
+  const fillW = style === '3d' ? 'url(#ivory3d)' : '#F4EFE6';
+  const fillB = style === '3d' ? 'url(#obsidian3d)' : '#1E2026';
+  const fill = isWhite ? fillW : fillB;
+  const stroke = isWhite ? '#3A3224' : '#C5A059';
+  const detail = isWhite ? '#C5A059' : '#DFBE7B';
+
+  const defs = `
+    <defs>
+      <linearGradient id="ivory3d" x1="15%" y1="0%" x2="85%" y2="100%">
+        <stop offset="0%" stop-color="#FFFFFF"/>
+        <stop offset="45%" stop-color="#F2EAE0"/>
+        <stop offset="100%" stop-color="#C9B79C"/>
+      </linearGradient>
+      <linearGradient id="obsidian3d" x1="15%" y1="0%" x2="85%" y2="100%">
+        <stop offset="0%" stop-color="#434754"/>
+        <stop offset="45%" stop-color="#22252C"/>
+        <stop offset="100%" stop-color="#0D0E12"/>
+      </linearGradient>
+    </defs>`;
+
+  let shape = '';
+  if (type === 'k') {
+    shape = `
+      <path d="M20.5 5h4v3.5h3.5v3.5h-3.5v3c5.5 1.2 9.5 4.8 9.5 9.8 0 3.4-2 6.3-5 8.2l2 10H14l2-10c-3-1.9-5-4.8-5-8.2 0-5 4-8.6 9.5-9.8v-3H17V8.5h3.5V5z" fill="${fill}" stroke="${stroke}" stroke-width="1.6"/>
+      <rect x="11" y="38.5" width="23" height="4" rx="2" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>
+      <path d="M16 33.5h13" stroke="${detail}" stroke-width="1.4" stroke-linecap="round"/>`;
+  } else if (type === 'q') {
+    shape = `
+      <circle cx="11" cy="13" r="2.2" fill="${detail}"/>
+      <circle cx="17" cy="10" r="2.2" fill="${detail}"/>
+      <circle cx="22.5" cy="8.5" r="2.4" fill="${detail}"/>
+      <circle cx="28" cy="10" r="2.2" fill="${detail}"/>
+      <circle cx="34" cy="13" r="2.2" fill="${detail}"/>
+      <path d="M11 15l5 12 1.5-15 5 14 5-14 1.5 15 5-12-3 22H14l-3-22z" fill="${fill}" stroke="${stroke}" stroke-width="1.6" stroke-linejoin="round"/>
+      <rect x="11.5" y="38" width="22" height="4.5" rx="2" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>`;
+  } else if (type === 'r') {
+    shape = `
+      <path d="M13 10h4v4h3.5v-4h4v4H28v-4h4v8l-2.5 3v12l2.5 4H13l2.5-4V21L13 18v-8z" fill="${fill}" stroke="${stroke}" stroke-width="1.6" stroke-linejoin="round"/>
+      <rect x="11.5" y="38" width="22" height="4.5" rx="2" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>
+      <path d="M16 21h13" stroke="${detail}" stroke-width="1.3"/>`;
+  } else if (type === 'b') {
+    shape = `
+      <circle cx="22.5" cy="8" r="2.5" fill="${detail}"/>
+      <path d="M22.5 11c5.5 3.5 8 8.5 6.5 14.5-.8 3-2.5 5-3.5 6.5l2.5 5.5H17l2.5-5.5c-1-1.5-2.7-3.5-3.5-6.5-1.5-6 1-11 6.5-14.5z" fill="${fill}" stroke="${stroke}" stroke-width="1.6"/>
+      <path d="M20 17l5 5" stroke="${detail}" stroke-width="1.8" stroke-linecap="round"/>
+      <rect x="12" y="38" width="21" height="4.5" rx="2" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>`;
+  } else if (type === 'n') {
+    shape = `
+      <path d="M15 37.5c.5-6 2.5-10 6-13-2.5.5-5 0-6.5-1.5 1-3.5 4.5-8 8.5-10.5l1-3.5 3.5 2.5c4.5 1 7.5 5.5 7.5 11.5 0 5.5-2 10.5-4.5 14.5H15z" fill="${fill}" stroke="${stroke}" stroke-width="1.6" stroke-linejoin="round"/>
+      <circle cx="22" cy="17.5" r="1.4" fill="${detail}"/>
+      <rect x="12" y="38" width="21" height="4.5" rx="2" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>`;
+  } else if (type === 'p') {
+    shape = `
+      <circle cx="22.5" cy="15" r="5.2" fill="${fill}" stroke="${stroke}" stroke-width="1.6"/>
+      <path d="M17.5 22.5h10c-1 4 1 8.5 3.5 14.5H14c2.5-6 4.5-10.5 3.5-14.5z" fill="${fill}" stroke="${stroke}" stroke-width="1.6" stroke-linejoin="round"/>
+      <rect x="12.5" y="38" width="20" height="4.5" rx="2" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>`;
+  }
+
+  return `<svg viewBox="0 0 45 45" class="${cls}">${defs}${shape}</svg>`;
+}
+
+// ===================== 12 AI OPPONENTS DATA =====================
+const AI_OPPONENTS = [
+  { id: 'beginner', name: 'Beginner', elo: 200, tier: 'beginner', style: 'Frequent obvious mistakes; ideal for first games.', depth: 1, noise: 0.75, quote: "I'm still learning how the knight jumps!" },
+  { id: 'student', name: 'Student', elo: 400, tier: 'beginner', style: 'Simple moves and limited planning.', depth: 1, noise: 0.55, quote: "Let's practice our opening principles." },
+  { id: 'novice', name: 'Novice', elo: 600, tier: 'beginner', style: 'Understands basic rules and simple captures.', depth: 1, noise: 0.40, quote: "Watch out, I won't miss free pawns!" },
+  { id: 'amateur', name: 'Amateur', elo: 800, tier: 'beginner', style: 'Basic development and simple attacks.', depth: 1, noise: 0.25, quote: "Castled and ready for a fight." },
+  { id: 'thinker', name: 'Thinker', elo: 1000, tier: 'intermediate', style: 'Basic plans and elementary tactics.', depth: 2, noise: 0.30, quote: "Every piece deserves a clear purpose." },
+  { id: 'tactician', name: 'Tactician', elo: 1200, tier: 'intermediate', style: 'Looks for forks, pins, and tactical opportunities.', depth: 2, noise: 0.18, quote: "Leave a piece undefended and I'll find it." },
+  { id: 'strategist', name: 'The Strategist', elo: 1400, tier: 'intermediate', style: 'Values central control and positional play.', depth: 2, noise: 0.08, quote: "Let us see how you contest the center." },
+  { id: 'warrior', name: 'Warrior', elo: 1600, tier: 'intermediate', style: 'More active attacking and defensive play.', depth: 2, noise: 0.04, quote: "I'll launch an attack on your King!" },
+  { id: 'expert', name: 'Expert', elo: 1800, tier: 'master', style: 'More consistent calculation and fewer blunders.', depth: 3, noise: 0.10, quote: "Precision in the middlegame decides all." },
+  { id: 'grandmaster', name: 'Grandmaster', elo: 2000, tier: 'master', style: 'Strong tactical and positional play.', depth: 3, noise: 0.04, quote: "Show me your deepest preparation." },
+  { id: 'genius', name: 'Genius', elo: 2200, tier: 'master', style: 'Very challenging play with few major mistakes.', depth: 3, noise: 0.01, quote: "Every tempo counts on this board." },
+  { id: 'legend', name: 'Legend', elo: 2500, tier: 'master', style: 'Extremely strong opponent for advanced players.', depth: 3, noise: 0.00, quote: "Only perfection survives the royal court." }
+];
+
+// ===================== CHESS ENGINE (COMPLETE RULES) =====================
+const INITIAL_BOARD = [
+  ['r','n','b','q','k','b','n','r'],
+  ['p','p','p','p','p','p','p','p'],
+  [null,null,null,null,null,null,null,null],
+  [null,null,null,null,null,null,null,null],
+  [null,null,null,null,null,null,null,null],
+  [null,null,null,null,null,null,null,null],
+  ['P','P','P','P','P','P','P','P'],
+  ['R','N','B','Q','K','B','N','R']
+];
+
+let gameState = {
+  board: [],
+  turn: 'w',
+  castling: { wK: true, wQ: true, bK: true, bQ: true },
+  enPassant: null, // {r, c}
+  halfMove: 0,
+  fullMove: 1,
+  history: [], // snapshots for undo
+  movesSAN: [],
+  lastMove: null,
+  selected: null,
+  legalMovesForSelected: [],
+  flipped: false,
+  mode: 'ai', // 'ai' | 'local'
+  aiOpponent: AI_OPPONENTS[6], // Strategist 1400
+  boardTheme: 'royal',
+  pieceStyle: '3d',
+  showCoords: true,
+  gameOver: false,
+  statusText: 'White to move',
+  clocks: { w: 600, b: 600 },
+  baseTime: 600,
+  clockInterval: null,
+  pendingPromo: null
+};
+
+const PIECE_VALUES = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
+const PIECE_UNICODE = { P:'♙', N:'♘', B:'♗', R:'♖', Q:'♕', K:'♔', p:'♟', n:'♞', b:'♝', r:'♜', q:'♛', k:'♚' };
+
+function cloneBoard(b) { return b.map(r => r.slice()); }
+function isWhitePiece(p) { return p && p === p.toUpperCase(); }
+function pieceColor(p) { return !p ? null : (isWhitePiece(p) ? 'w' : 'b'); }
+function inBounds(r, c) { return r >= 0 && r < 8 && c >= 0 && c < 8; }
+
+function findKing(board, color) {
+  const k = color === 'w' ? 'K' : 'k';
+  for (let r = 0; r < 8; r++)
+    for (let c = 0; c < 8; c++)
+      if (board[r][c] === k) return { r, c };
+  return null;
+}
+
+function isSquareAttacked(board, r, c, byColor) {
+  // Pawn attacks
+  const pDir = byColor === 'w' ? 1 : -1;
+  const pawn = byColor === 'w' ? 'P' : 'p';
+  for (const dc of [-1, 1]) {
+    if (inBounds(r + pDir, c + dc) && board[r + pDir][c + dc] === pawn) return true;
+  }
+  // Knight
+  const knight = byColor === 'w' ? 'N' : 'n';
+  for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
+    if (inBounds(r + dr, c + dc) && board[r + dr][c + dc] === knight) return true;
+  }
+  // King
+  const king = byColor === 'w' ? 'K' : 'k';
+  for (let dr = -1; dr <= 1; dr++) {
+    for (let dc = -1; dc <= 1; dc++) {
+      if (dr === 0 && dc === 0) continue;
+      if (inBounds(r + dr, c + dc) && board[r + dr][c + dc] === king) return true;
+    }
+  }
+  // Rook / Queen straight
+  const rook = byColor === 'w' ? 'R' : 'r';
+  const queen = byColor === 'w' ? 'Q' : 'q';
+  for (const [dr, dc] of [[-1,0],[1,0],[0,-1],[0,1]]) {
+    let nr = r + dr, nc = c + dc;
+    while (inBounds(nr, nc)) {
+      const p = board[nr][nc];
+      if (p) {
+        if (p === rook || p === queen) return true;
+        break;
+      }
+      nr += dr; nc += dc;
+    }
+  }
+  // Bishop / Queen diagonal
+  const bishop = byColor === 'w' ? 'B' : 'b';
+  for (const [dr, dc] of [[-1,-1],[-1,1],[1,-1],[1,1]]) {
+    let nr = r + dr, nc = c + dc;
+    while (inBounds(nr, nc)) {
+      const p = board[nr][nc];
+      if (p) {
+        if (p === bishop || p === queen) return true;
+        break;
+      }
+      nr += dr; nc += dc;
+    }
+  }
+  return false;
+}
+
+function generatePseudoMoves(state, r, c) {
+  const b = state.board;
+  const p = b[r][c];
+  if (!p) return [];
+  const color = pieceColor(p);
+  const opp = color === 'w' ? 'b' : 'w';
+  const type = p.toLowerCase();
+  const moves = [];
+
+  if (type === 'p') {
+    const dir = color === 'w' ? -1 : 1;
+    const startRow = color === 'w' ? 6 : 1;
+    const promoRow = color === 'w' ? 0 : 7;
+    if (inBounds(r + dir, c) && !b[r + dir][c]) {
+      moves.push({ fr: r, fc: c, tr: r + dir, tc: c, promo: r + dir === promoRow });
+      if (r === startRow && !b[r + 2 * dir][c]) {
+        moves.push({ fr: r, fc: c, tr: r + 2 * dir, tc: c, doublePush: true });
+      }
+    }
+    for (const dc of [-1, 1]) {
+      const nr = r + dir, nc = c + dc;
+      if (!inBounds(nr, nc)) continue;
+      if (b[nr][nc] && pieceColor(b[nr][nc]) === opp) {
+        moves.push({ fr: r, fc: c, tr: nr, tc: nc, capture: true, promo: nr === promoRow });
+      } else if (state.enPassant && state.enPassant.r === nr && state.enPassant.c === nc) {
+        moves.push({ fr: r, fc: c, tr: nr, tc: nc, capture: true, ep: true });
+      }
+    }
+  } else if (type === 'n') {
+    for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
+      const nr = r + dr, nc = c + dc;
+      if (inBounds(nr, nc) && pieceColor(b[nr][nc]) !== color) {
+        moves.push({ fr: r, fc: c, tr: nr, tc: nc, capture: !!b[nr][nc] });
+      }
+    }
+  } else if (type === 'b' || type === 'r' || type === 'q') {
+    const dirs = [];
+    if (type === 'b' || type === 'q') dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
+    if (type === 'r' || type === 'q') dirs.push([-1,0],[1,0],[0,-1],[0,1]);
+    for (const [dr, dc] of dirs) {
+      let nr = r + dr, nc = c + dc;
+      while (inBounds(nr, nc)) {
+        if (!b[nr][nc]) {
+          moves.push({ fr: r, fc: c, tr: nr, tc: nc });
+        } else {
+          if (pieceColor(b[nr][nc]) === opp) {
+            moves.push({ fr: r, fc: c, tr: nr, tc: nc, capture: true });
+          }
+          break;
+        }
+        nr += dr; nc += dc;
+      }
+    }
+  } else if (type === 'k') {
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        if (dr === 0 && dc === 0) continue;
+        const nr = r + dr, nc = c + dc;
+        if (inBounds(nr, nc) && pieceColor(b[nr][nc]) !== color) {
+          moves.push({ fr: r, fc: c, tr: nr, tc: nc, capture: !!b[nr][nc] });
+        }
+      }
+    }
+    // Castling
+    if (!isSquareAttacked(b, r, c, opp)) {
+      if (color === 'w' && r === 7 && c === 4) {
+        if (state.castling.wK && !b[7][5] && !b[7][6] && b[7][7] === 'R' &&
+            !isSquareAttacked(b, 7, 5, 'b') && !isSquareAttacked(b, 7, 6, 'b')) {
+          moves.push({ fr: 7, fc: 4, tr: 7, tc: 6, castle: 'K' });
+        }
+        if (state.castling.wQ && !b[7][3] && !b[7][2] && !b[7][1] && b[7][0] === 'R' &&
+            !isSquareAttacked(b, 7, 3, 'b') && !isSquareAttacked(b, 7, 2, 'b')) {
+          moves.push({ fr: 7, fc: 4, tr: 7, tc: 2, castle: 'Q' });
+        }
+      } else if (color === 'b' && r === 0 && c === 4) {
+        if (state.castling.bK && !b[0][5] && !b[0][6] && b[0][7] === 'r' &&
+            !isSquareAttacked(b, 0, 5, 'w') && !isSquareAttacked(b, 0, 6, 'w')) {
+          moves.push({ fr: 0, fc: 4, tr: 0, tc: 6, castle: 'K' });
+        }
+        if (state.castling.bQ && !b[0][3] && !b[0][2] && !b[0][1] && b[0][0] === 'r' &&
+            !isSquareAttacked(b, 0, 3, 'w') && !isSquareAttacked(b, 0, 2, 'w')) {
+          moves.push({ fr: 0, fc: 4, tr: 0, tc: 2, castle: 'Q' });
+        }
+      }
+    }
+  }
+  return moves;
+}
+
+function applyMoveRaw(state, move, promoPiece = 'q') {
+  const nb = cloneBoard(state.board);
+  const nc = { ...state.castling };
+  const p = nb[move.fr][move.fc];
+  const color = pieceColor(p);
+  let captured = nb[move.tr][move.tc];
+
+  nb[move.tr][move.tc] = p;
+  nb[move.fr][move.fc] = null;
+
+  if (move.ep) {
+    const capRow = color === 'w' ? move.tr + 1 : move.tr - 1;
+    captured = nb[capRow][move.tc];
+    nb[capRow][move.tc] = null;
+  }
+  if (move.castle === 'K') {
+    nb[move.tr][5] = nb[move.tr][7];
+    nb[move.tr][7] = null;
+  } else if (move.castle === 'Q') {
+    nb[move.tr][3] = nb[move.tr][0];
+    nb[move.tr][0] = null;
+  }
+  if (move.promo) {
+    nb[move.tr][move.tc] = color === 'w' ? promoPiece.toUpperCase() : promoPiece.toLowerCase();
+  }
+
+  // Update castling rights
+  if (p === 'K') { nc.wK = false; nc.wQ = false; }
+  if (p === 'k') { nc.bK = false; nc.bQ = false; }
+  if (p === 'R' && move.fr === 7 && move.fc === 7) nc.wK = false;
+  if (p === 'R' && move.fr === 7 && move.fc === 0) nc.wQ = false;
+  if (p === 'r' && move.fr === 0 && move.fc === 7) nc.bK = false;
+  if (p === 'r' && move.fr === 0 && move.fc === 0) nc.bQ = false;
+  if (move.tr === 7 && move.tc === 7) nc.wK = false;
+  if (move.tr === 7 && move.tc === 0) nc.wQ = false;
+  if (move.tr === 0 && move.tc === 7) nc.bK = false;
+  if (move.tr === 0 && move.tc === 0) nc.bQ = false;
+
+  const newEP = move.doublePush ? { r: (move.fr + move.tr) / 2, c: move.fc } : null;
+
+  return {
+    board: nb,
+    castling: nc,
+    enPassant: newEP,
+    turn: color === 'w' ? 'b' : 'w',
+    captured
+  };
+}
+
+function getLegalMovesForSquare(state, r, c) {
+  const p = state.board[r][c];
+  if (!p || pieceColor(p) !== state.turn) return [];
+  const color = state.turn;
+  const opp = color === 'w' ? 'b' : 'w';
+  return generatePseudoMoves(state, r, c).filter(m => {
+    const next = applyMoveRaw(state, m);
+    const kingPos = findKing(next.board, color);
+    return kingPos && !isSquareAttacked(next.board, kingPos.r, kingPos.c, opp);
+  });
+}
+
+function getAllLegalMoves(state) {
+  const all = [];
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      if (pieceColor(state.board[r][c]) === state.turn) {
+        all.push(...getLegalMovesForSquare(state, r, c));
+      }
+    }
+  }
+  return all;
+}
+
+function formatSAN(state, move, nextState, isCheck, isMate) {
+  if (move.castle === 'K') return isMate ? 'O-O#' : (isCheck ? 'O-O+' : 'O-O');
+  if (move.castle === 'Q') return isMate ? 'O-O-O#' : (isCheck ? 'O-O-O+' : 'O-O-O');
+  const p = state.board[move.fr][move.fc].toUpperCase();
+  const files = 'abcdefgh';
+  const ranks = '87654321';
+  const dest = files[move.tc] + ranks[move.tr];
+  let san = '';
+  if (p !== 'P') san += p;
+  else if (move.capture) san += files[move.fc];
+  if (move.capture) san += 'x';
+  san += dest;
+  if (move.promo) san += '=' + (nextState.board[move.tr][move.tc].toUpperCase());
+  if (isMate) san += '#';
+  else if (isCheck) san += '+';
+  return san;
+}
+
+// ===================== AI ENGINE (MINIMAX + ALPHA-BETA) =====================
+function evaluateBoard(board) {
+  let score = 0;
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const p = board[r][c];
+      if (!p) continue;
+      const val = PIECE_VALUES[p.toLowerCase()];
+      const centerBonus = (3.5 - Math.abs(3.5 - r)) * 4 + (3.5 - Math.abs(3.5 - c)) * 4;
+      score += isWhitePiece(p) ? (val + centerBonus) : -(val + centerBonus);
+    }
+  }
+  return score;
+}
+
+function minimax(state, depth, alpha, beta, maximizing) {
+  const moves = getAllLegalMoves(state);
+  if (depth === 0 || moves.length === 0) {
+    if (moves.length === 0) {
+      const kp = findKing(state.board, state.turn);
+      const inCheck = kp && isSquareAttacked(state.board, kp.r, kp.c, state.turn === 'w' ? 'b' : 'w');
+      if (inCheck) return maximizing ? -99999 : 99999;
+      return 0;
+    }
+    return evaluateBoard(state.board);
+  }
+  // Order captures first
+  moves.sort((a, b) => (b.capture ? 1 : 0) - (a.capture ? 1 : 0));
+
+  if (maximizing) {
+    let maxEval = -Infinity;
+    for (const m of moves) {
+      const next = applyMoveRaw(state, m);
+      const ev = minimax(next, depth - 1, alpha, beta, false);
+      maxEval = Math.max(maxEval, ev);
+      alpha = Math.max(alpha, ev);
+      if (beta <= alpha) break;
+    }
+    return maxEval;
+  } else {
+    let minEval = Infinity;
+    for (const m of moves) {
+      const next = applyMoveRaw(state, m);
+      const ev = minimax(next, depth - 1, alpha, beta, true);
+      minEval = Math.min(minEval, ev);
+      beta = Math.min(beta, ev);
+      if (beta <= alpha) break;
+    }
+    return minEval;
+  }
+}
+
+function pickAIMove() {
+  const moves = getAllLegalMoves(gameState);
+  if (moves.length === 0) return null;
+  const oppProfile = gameState.aiOpponent;
+
+  // Bounded weakening for lower ELOs
+  if (Math.random() < oppProfile.noise) {
+    return moves[Math.floor(Math.random() * moves.length)];
+  }
+
+  let bestMove = moves[0];
+  let bestVal = Infinity; // AI plays Black (minimizing)
+  for (const m of moves) {
+    const next = applyMoveRaw(gameState, m);
+    const val = minimax(next, oppProfile.depth - 1, -Infinity, Infinity, true);
+    if (val < bestVal) {
+      bestVal = val;
+      bestMove = m;
+    }
+  }
+  return bestMove;
+}
+
+// ===================== MATCH CONTROLLER =====================
+function resetMatch() {
+  if (gameState.clockInterval) clearInterval(gameState.clockInterval);
+  gameState.board = cloneBoard(INITIAL_BOARD);
+  gameState.turn = 'w';
+  gameState.castling = { wK: true, wQ: true, bK: true, bQ: true };
+  gameState.enPassant = null;
+  gameState.history = [];
+  gameState.movesSAN = [];
+  gameState.lastMove = null;
+  gameState.selected = null;
+  gameState.legalMovesForSelected = [];
+  gameState.gameOver = false;
+  gameState.statusText = 'White to move';
+  gameState.clocks = { w: gameState.baseTime, b: gameState.baseTime };
+  gameState.pendingPromo = null;
+
+  startClock();
+  renderBoard();
+  renderMatchUI();
+  saveMatchState();
+}
+
+function startClock() {
+  if (gameState.clockInterval) clearInterval(gameState.clockInterval);
+  gameState.clockInterval = setInterval(() => {
+    if (gameState.gameOver || gameState.movesSAN.length === 0) return;
+    gameState.clocks[gameState.turn]--;
+    if (gameState.clocks[gameState.turn] <= 0) {
+      gameState.clocks[gameState.turn] = 0;
+      gameState.gameOver = true;
+      gameState.statusText = gameState.turn === 'w' ? 'Time out — Black wins!' : 'Time out — White wins!';
+      AudioFX.play('win');
+      renderMatchUI();
+    } else {
+      updateClockDisplays();
+    }
+  }, 1000);
+}
+
+function updateClockDisplays() {
+  const fmt = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  const cw = document.getElementById('clock-white');
+  const cb = document.getElementById('clock-black');
+  if (cw) cw.textContent = fmt(gameState.clocks.w);
+  if (cb) cb.textContent = fmt(gameState.clocks.b);
+}
+
+function executeMove(move, promoPiece = 'q') {
+  gameState.history.push({
+    board: cloneBoard(gameState.board),
+    turn: gameState.turn,
+    castling: { ...gameState.castling },
+    enPassant: gameState.enPassant ? { ...gameState.enPassant } : null,
+    lastMove: gameState.lastMove,
+    movesSAN: [...gameState.movesSAN]
+  });
+
+  const next = applyMoveRaw(gameState, move, promoPiece);
+  const opp = next.turn;
+  const oppKing = findKing(next.board, opp);
+  const inCheck = oppKing && isSquareAttacked(next.board, oppKing.r, oppKing.c, gameState.turn);
+
+  // Check legal moves for next player
+  const tempState = { ...gameState, board: next.board, turn: opp, castling: next.castling, enPassant: next.enPassant };
+  const oppMoves = getAllLegalMoves(tempState);
+  const isMate = inCheck && oppMoves.length === 0;
+  const isStale = !inCheck && oppMoves.length === 0;
+
+  const san = formatSAN(gameState, move, next, inCheck, isMate);
+  gameState.board = next.board;
+  gameState.turn = opp;
+  gameState.castling = next.castling;
+  gameState.enPassant = next.enPassant;
+  gameState.lastMove = { fr: move.fr, fc: move.fc, tr: move.tr, tc: move.tc };
+  gameState.movesSAN.push(san);
+  gameState.selected = null;
+  gameState.legalMovesForSelected = [];
+
+  if (isMate) {
+    gameState.gameOver = true;
+    gameState.statusText = `Checkmate! ${opp === 'w' ? 'Black' : 'White'} wins.`;
+    AudioFX.play('win');
+  } else if (isStale) {
+    gameState.gameOver = true;
+    gameState.statusText = 'Draw by Stalemate.';
+    AudioFX.play('move');
+  } else if (inCheck) {
+    gameState.statusText = `${opp === 'w' ? 'White' : 'Black'} is in Check!`;
+    AudioFX.play('check');
+  } else {
+    gameState.statusText = `${opp === 'w' ? 'White' : 'Black'} to move`;
+    AudioFX.play(move.capture ? 'capture' : 'move');
+  }
+
+  renderBoard();
+  renderMatchUI();
+  saveMatchState();
+
+  if (!gameState.gameOver && gameState.mode === 'ai' && gameState.turn === 'b') {
+    document.getElementById('game-status-text').textContent = `${gameState.aiOpponent.name} is thinking...`;
+    setTimeout(() => {
+      const aiMove = pickAIMove();
+      if (aiMove) executeMove(aiMove, 'q');
+    }, 320);
+  }
+}
+
+function handleSquareClick(r, c) {
+  if (gameState.gameOver) return;
+  if (gameState.mode === 'ai' && gameState.turn === 'b') return;
+
+  // Check if clicking a legal destination
+  const moveMatch = gameState.legalMovesForSelected.find(m => m.tr === r && m.tc === c);
+  if (moveMatch) {
+    if (moveMatch.promo) {
+      openPromotionModal(moveMatch);
+    } else {
+      executeMove(moveMatch);
+    }
+    return;
+  }
+
+  // Otherwise select own piece
+  const p = gameState.board[r][c];
+  if (p && pieceColor(p) === gameState.turn) {
+    gameState.selected = { r, c };
+    gameState.legalMovesForSelected = getLegalMovesForSquare(gameState, r, c);
+  } else {
+    gameState.selected = null;
+    gameState.legalMovesForSelected = [];
+  }
+  renderBoard();
+}
+
+function openPromotionModal(move) {
+  gameState.pendingPromo = move;
+  const container = document.getElementById('promotion-choices');
+  container.innerHTML = '';
+  ['q', 'r', 'b', 'n'].forEach(t => {
+    const btn = document.createElement('button');
+    btn.className = 'p-2 rounded-xl bg-[#111215] border border-[#C5A059]/40 hover:bg-[#C5A059]/20 flex items-center justify-center aspect-square';
+    btn.innerHTML = getPieceSVG(gameState.turn === 'w' ? t.toUpperCase() : t, gameState.pieceStyle);
+    btn.onclick = () => {
+      document.getElementById('promotion-modal').classList.add('hidden');
+      executeMove(gameState.pendingPromo, t);
+      gameState.pendingPromo = null;
+    };
+    container.appendChild(btn);
+  });
+  document.getElementById('promotion-modal').classList.remove('hidden');
+}
+
+function renderBoard() {
+  const boardEl = document.getElementById('chessboard');
+  if (!boardEl) return;
+  boardEl.innerHTML = '';
+
+  const kingPos = findKing(gameState.board, gameState.turn);
+  const opp = gameState.turn === 'w' ? 'b' : 'w';
+  const inCheck = kingPos && isSquareAttacked(gameState.board, kingPos.r, kingPos.c, opp);
+
+  const files = 'abcdefgh';
+  const ranks = '87654321';
+
+  for (let i = 0; i < 64; i++) {
+    const vr = Math.floor(i / 8);
+    const vc = i % 8;
+    const r = gameState.flipped ? 7 - vr : vr;
+    const c = gameState.flipped ? 7 - vc : vc;
+
+    const sq = document.createElement('div');
+    const isLight = (r + c) % 2 === 0;
+    sq.className = `chess-square ${isLight ? 'sq-light' : 'sq-dark'}`;
+
+    if (gameState.selected && gameState.selected.r === r && gameState.selected.c === c) {
+      sq.classList.add('selected');
+    }
+    if (gameState.lastMove && ((gameState.lastMove.fr === r && gameState.lastMove.fc === c) || (gameState.lastMove.tr === r && gameState.lastMove.tc === c))) {
+      sq.classList.add('last-move');
+    }
+    if (inCheck && kingPos.r === r && kingPos.c === c) {
+      sq.classList.add('in-check');
+    }
+
+    // Coordinates
+    if (gameState.showCoords) {
+      if (vc === 0) {
+        const rk = document.createElement('span');
+        rk.className = 'absolute top-0.5 left-1 text-[9px] font-mono opacity-60 pointer-events-none';
+        rk.style.color = isLight && gameState.boardTheme === 'classic' ? '#53351C' : '#C5A059';
+        rk.textContent = ranks[r];
+        sq.appendChild(rk);
+      }
+      if (vr === 7) {
+        const fl = document.createElement('span');
+        fl.className = 'absolute bottom-0.5 right-1 text-[9px] font-mono opacity-60 pointer-events-none';
+        fl.style.color = isLight && gameState.boardTheme === 'classic' ? '#53351C' : '#C5A059';
+        fl.textContent = files[c];
+        sq.appendChild(fl);
+      }
+    }
+
+    const piece = gameState.board[r][c];
+    if (piece) {
+      sq.insertAdjacentHTML('beforeend', getPieceSVG(piece, gameState.pieceStyle));
+    }
+
+    const legal = gameState.legalMovesForSelected.find(m => m.tr === r && m.tc === c);
+    if (legal) {
+      const ind = document.createElement('div');
+      ind.className = legal.capture ? 'legal-capture-ring' : 'legal-dot';
+      sq.appendChild(ind);
+    }
+
+    sq.onclick = () => handleSquareClick(r, c);
+    boardEl.appendChild(sq);
+  }
+}
+
+function renderMatchUI() {
+  document.getElementById('game-status-text').textContent = gameState.statusText;
+  document.getElementById('opp-name').textContent = gameState.mode === 'ai' ? gameState.aiOpponent.name : 'Local Player 2';
+  document.getElementById('opp-elo').textContent = gameState.mode === 'ai' ? `${gameState.aiOpponent.elo} ELO` : 'Local';
+  document.getElementById('opp-avatar').textContent = gameState.mode === 'ai' ? gameState.aiOpponent.name.slice(0, 2).toUpperCase() : 'P2';
+  document.getElementById('match-mode-badge').textContent = gameState.mode === 'ai' ? `vs ${gameState.aiOpponent.name}` : 'Pass & Play';
+  document.getElementById('ai-dialogue').textContent = gameState.mode === 'ai' ? `"${gameState.aiOpponent.quote}" — ${gameState.aiOpponent.name}` : 'Local two-player mode active.';
+
+  // Captured pieces calculation
+  const startCounts = { P:8, N:2, B:2, R:2, Q:1, p:8, n:2, b:2, r:2, q:1 };
+  const curCounts = { P:0, N:0, B:0, R:0, Q:0, p:0, n:0, b:0, r:0, q:0 };
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const p = gameState.board[r][c];
+      if (p && curCounts[p] !== undefined) curCounts[p]++;
+    }
+  }
+  let wCap = '', bCap = '';
+  for (const k of ['q','r','b','n','p']) {
+    for (let i = 0; i < startCounts[k] - curCounts[k]; i++) wCap += PIECE_UNICODE[k];
+    const uk = k.toUpperCase();
+    for (let i = 0; i < startCounts[uk] - curCounts[uk]; i++) bCap += PIECE_UNICODE[uk];
+  }
+  document.getElementById('player-captured').textContent = wCap;
+  document.getElementById('opp-captured').textContent = bCap;
+
+  // Move history
+  const histEl = document.getElementById('move-history-list');
+  if (gameState.movesSAN.length === 0) {
+    histEl.innerHTML = '<div class="text-[#9CA3AF] text-center py-8">Make your opening move on the board.</div>';
+  } else {
+    let html = '';
+    for (let i = 0; i < gameState.movesSAN.length; i += 2) {
+      const mNum = Math.floor(i / 2) + 1;
+      const wM = gameState.movesSAN[i] || '';
+      const bM = gameState.movesSAN[i + 1] || '';
+      html += `<div class="grid grid-cols-12 px-2 py-1 rounded hover:bg-white/5">
+        <span class="col-span-2 text-[#9CA3AF]">${mNum}.</span>
+        <span class="col-span-5 text-[#F4EFE6] font-semibold">${wM}</span>
+        <span class="col-span-5 text-[#DFBE7B]">${bM}</span>
+      </div>`;
+    }
+    histEl.innerHTML = html;
+    histEl.scrollTop = histEl.scrollHeight;
+  }
+  updateClockDisplays();
+}
+
+function undoMove() {
+  if (gameState.history.length === 0) return showToast('Nothing to undo.');
+  const steps = gameState.mode === 'ai' && gameState.turn === 'w' && gameState.history.length >= 2 ? 2 : 1;
+  let snap;
+  for (let i = 0; i < steps; i++) snap = gameState.history.pop();
+  if (!snap) return;
+  gameState.board = snap.board;
+  gameState.turn = snap.turn;
+  gameState.castling = snap.castling;
+  gameState.enPassant = snap.enPassant;
+  gameState.lastMove = snap.lastMove;
+  gameState.movesSAN = snap.movesSAN;
+  gameState.gameOver = false;
+  gameState.selected = null;
+  gameState.legalMovesForSelected = [];
+  gameState.statusText = `${gameState.turn === 'w' ? 'White' : 'Black'} to move`;
+  renderBoard();
+  renderMatchUI();
+}
+
+function showHint() {
+  if (gameState.gameOver) return;
+  const moves = getAllLegalMoves(gameState);
+  if (moves.length === 0) return;
+  // Pick best move for current player
+  let best = moves[0];
+  let bestScore = gameState.turn === 'w' ? -Infinity : Infinity;
+  for (const m of moves) {
+    const next = applyMoveRaw(gameState, m);
+    const sc = evaluateBoard(next.board);
+    if (gameState.turn === 'w' ? sc > bestScore : sc < bestScore) {
+      bestScore = sc;
+      best = m;
+    }
+  }
+  gameState.selected = { r: best.fr, c: best.fc };
+  gameState.legalMovesForSelected = [best];
+  renderBoard();
+  showToast('Suggested move highlighted in green.');
+}
+
+function flipBoard() {
+  gameState.flipped = !gameState.flipped;
+  renderBoard();
+}
+
+function setBoardTheme(theme) {
+  gameState.boardTheme = theme;
+  const wrap = document.getElementById('board-wrapper');
+  wrap.className = `board-theme-${theme} w-full max-w-[540px]`;
+  ['royal', 'classic', 'modern'].forEach(t => {
+    const btn = document.getElementById(`theme-btn-${t}`);
+    if (t === theme) {
+      btn.className = 'theme-chip px-2.5 py-2 rounded-lg text-xs font-medium border border-[#C5A059] bg-[#C5A059]/15 text-[#DFBE7B]';
+    } else {
+      btn.className = 'theme-chip px-2.5 py-2 rounded-lg text-xs font-medium border border-white/10 bg-white/5 text-[#9CA3AF]';
+    }
+  });
+  renderBoard();
+}
+
+function setPieceStyle(style) {
+  gameState.pieceStyle = style;
+  ['3d', '2d'].forEach(s => {
+    const btn = document.getElementById(`piece-btn-${s}`);
+    if (s === style) {
+      btn.className = 'px-2.5 py-2 rounded-lg text-xs font-medium border border-[#C5A059] bg-[#C5A059]/15 text-[#DFBE7B]';
+    } else {
+      btn.className = 'px-2.5 py-2 rounded-lg text-xs font-medium border border-white/10 bg-white/5 text-[#9CA3AF]';
+    }
+  });
+  renderBoard();
+}
+
+function changeTimeControl(sec) {
+  gameState.baseTime = parseInt(sec, 10);
+  resetMatch();
+  showToast(`Time control set to ${Math.floor(gameState.baseTime / 60)} min.`);
+}
+
+function copyPGN() {
+  if (gameState.movesSAN.length === 0) return showToast('No moves yet to export.');
+  let pgn = '';
+  for (let i = 0; i < gameState.movesSAN.length; i += 2) {
+    pgn += `${Math.floor(i/2)+1}. ${gameState.movesSAN[i]} ${gameState.movesSAN[i+1] || ''} `;
+  }
+  try {
+    navigator.clipboard.writeText(pgn.trim());
+    showToast('PGN copied to clipboard!');
+  } catch (e) {
+    showToast('PGN ready: ' + pgn.trim());
+  }
+}
+
+function saveMatchState() {
+  try {
+    if (gameState.movesSAN.length > 0 && !gameState.gameOver) {
+      const tile = document.getElementById('continue-game-tile');
+      tile.classList.remove('hidden');
+      document.getElementById('continue-game-subtitle').textContent =
+        gameState.mode === 'ai' ? `vs ${gameState.aiOpponent.name} (${gameState.aiOpponent.elo})` : 'Local Pass & Play';
+      document.getElementById('continue-game-meta').textContent =
+        `${gameState.movesSAN.length} half-moves • ${gameState.boardTheme.toUpperCase()} theme`;
+    }
+  } catch (e) {}
+}
+
+// ===================== NAVIGATION & VIEWS =====================
+function navigateTo(viewId) {
+  document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
+  const target = document.getElementById(`view-${viewId}`);
+  if (target) target.classList.remove('hidden');
+
+  document.querySelectorAll('#desktop-nav .nav-pill').forEach(btn => {
+    if (btn.dataset.nav === viewId) {
+      btn.className = 'nav-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#C5A059]/20 text-[#DFBE7B] border border-[#C5A059]/40';
+    } else {
+      btn.className = 'nav-pill px-3 py-1.5 rounded-lg text-xs font-medium text-[#9CA3AF] hover:text-[#F4EFE6]';
+    }
+  });
+
+  document.querySelectorAll('[data-mnav]').forEach(btn => {
+    btn.style.color = btn.dataset.mnav === viewId ? '#DFBE7B' : '#9CA3AF';
+  });
+
+  if (viewId === 'analysis') initEvalChart();
+  if (viewId === 'profile') initRatingChart();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function startQuickMatch(mode, oppId = null) {
+  gameState.mode = mode;
+  if (oppId) {
+    const found = AI_OPPONENTS.find(o => o.id === oppId);
+    if (found) gameState.aiOpponent = found;
+  }
+  resetMatch();
+  navigateTo('match');
+}
+
+// ===================== AI OPPONENTS RENDERER =====================
+function renderOpponents(filter = 'all') {
+  const grid = document.getElementById('opponents-grid');
+  grid.innerHTML = '';
+  const list = filter === 'all' ? AI_OPPONENTS : AI_OPPONENTS.filter(o => o.tier === filter);
+  list.forEach(opp => {
+    const card = document.createElement('div');
+    card.className = 'royal-card p-4 flex flex-col justify-between gap-3 hover:border-[#C5A059]/60 transition-all';
+    card.innerHTML = `
+      <div>
+        <div class="flex items-center justify-between gap-2">
+          <div class="w-11 h-11 rounded-xl bg-[#111215] border border-[#C5A059]/40 flex items-center justify-center font-display font-bold text-[#DFBE7B]">
+            ${opp.name.slice(0,2).toUpperCase()}
+          </div>
+          <span class="px-2.5 py-1 rounded-full bg-[#C5A059]/15 text-[#C5A059] text-xs font-bold">${opp.elo} ELO</span>
+        </div>
+        <h3 class="font-display text-base font-bold text-[#F4EFE6] mt-3">${opp.name}</h3>
+        <p class="text-xs text-[#9CA3AF] mt-1 leading-relaxed">${opp.style}</p>
+      </div>
+      <button onclick="startQuickMatch('ai', '${opp.id}')" class="royal-btn-primary w-full py-2 text-xs">
+        Challenge ${opp.name}
+      </button>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function filterOpponents(tier) {
+  renderOpponents(tier);
+}
+
+// ===================== TRAINING & PUZZLES =====================
+const PUZZLES = [
+  {
+    title: 'Puzzle #1: Royal Fork',
+    instruction: 'White to move. Find the Knight move that forks the Black King and Queen!',
+    board: [
+      [null,null,null,null,'k',null,null,null],
+      [null,null,null,null,null,null,null,null],
+      [null,null,null,null,null,null,'q',null],
+      [null,null,null,null,null,null,null,null],
+      [null,null,null,'N',null,null,null,null],
+      [null,null,null,null,null,null,null,null],
+      [null,null,null,null,null,null,null,null],
+      [null,null,null,null,'K',null,null,null]
+    ],
+    solution: { fr: 4, fc: 3, tr: 2, tc: 5 } // Nd4 -> f6+
+  },
+  {
+    title: 'Puzzle #2: Back Rank Mate',
+    instruction: 'White to move. Deliver checkmate on the back rank with your Rook!',
+    board: [
+      [null,null,null,null,null,null,'k',null],
+      [null,null,null,null,null,'p','p','p'],
+      [null,null,null,null,null,null,null,null],
+      [null,null,null,null,null,null,null,null],
+      [null,null,null,null,null,null,null,null],
+      [null,null,null,null,null,null,null,null],
+      [null,null,null,null,null,null,null,null],
+      [null,null,'R',null,null,null,'K',null]
+    ],
+    solution: { fr: 7, fc: 2, tr: 0, tc: 2 } // Rc1 -> c8#
+  }
+];
+
+let puzzleIdx = 0;
+let puzzleSolvedCount = 0;
+let puzzleSelected = null;
+
+function renderPuzzleBoard() {
+  const puz = PUZZLES[puzzleIdx];
+  document.getElementById('puzzle-title').textContent = puz.title;
+  document.getElementById('puzzle-instruction').textContent = puz.instruction;
+  const el = document.getElementById('puzzle-board');
+  el.innerHTML = '';
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const sq = document.createElement('div');
+      sq.className = `chess-square ${(r+c)%2===0 ? 'sq-light' : 'sq-dark'}`;
+      if (puzzleSelected && puzzleSelected.r === r && puzzleSelected.c === c) sq.classList.add('selected');
+      const pc = puz.board[r][c];
+      if (pc) sq.innerHTML = getPieceSVG(pc, '3d');
+      sq.onclick = () => handlePuzzleClick(r, c);
+      el.appendChild(sq);
+    }
+  }
+}
+
+function handlePuzzleClick(r, c) {
+  const puz = PUZZLES[puzzleIdx];
+  const fb = document.getElementById('puzzle-feedback');
+  if (!puzzleSelected) {
+    if (puz.board[r][c] && isWhitePiece(puz.board[r][c])) {
+      puzzleSelected = { r, c };
+      renderPuzzleBoard();
+    }
+    return;
+  }
+  if (puzzleSelected.r === puz.solution.fr && puzzleSelected.c === puz.solution.fc && r === puz.solution.tr && c === puz.solution.tc) {
+    puz.board[r][c] = puz.board[puzzleSelected.r][puzzleSelected.c];
+    puz.board[puzzleSelected.r][puzzleSelected.c] = null;
+    puzzleSelected = null;
+    puzzleSolvedCount = Math.min(PUZZLES.length, puzzleSolvedCount + 1);
+    document.getElementById('puzzle-score-badge').textContent = `Solved: ${puzzleSolvedCount} / ${PUZZLES.length}`;
+    fb.innerHTML = '<span class="text-[#2B7A62] font-semibold">★ Brilliant! Correct tactical move.</span>';
+    AudioFX.play('win');
+    renderPuzzleBoard();
+  } else {
+    puzzleSelected = null;
+    fb.innerHTML = '<span class="text-[#C93B4B]">Not quite — try another square.</span>';
+    AudioFX.play('check');
+    renderPuzzleBoard();
+  }
+}
+
+function nextPuzzle() {
+  puzzleIdx = (puzzleIdx + 1) % PUZZLES.length;
+  puzzleSelected = null;
+  document.getElementById('puzzle-feedback').textContent = 'Tap a piece to solve';
+  renderPuzzleBoard();
+}
+
+function renderTrainingModules() {
+  const modules = [
+    { name: 'Fundamentals', topics: 'Piece movement, captures, coordinates, turns', pct: 100 },
+    { name: 'Official Rules', topics: 'Check, checkmate, castling, en passant, promotion', pct: 85 },
+    { name: 'Tactics', topics: 'Forks, pins, skewers, discovered attacks', pct: 60 },
+    { name: 'Openings', topics: 'Italian Game, Ruy Lopez, Sicilian Defense', pct: 40 },
+    { name: 'Endgames', topics: 'King & Queen, Rook mates, Pawn opposition', pct: 25 },
+    { name: 'Daily Practice', topics: 'Rotating tactical puzzles and short lessons', pct: 50 }
+  ];
+  const grid = document.getElementById('training-modules-grid');
+  grid.innerHTML = modules.map(m => `
+    <div class="royal-card p-4 flex flex-col justify-between gap-3">
+      <div>
+        <div class="flex items-center justify-between">
+          <h4 class="font-semibold text-sm text-[#F4EFE6]">${m.name}</h4>
+          <span class="text-xs font-semibold text-[#C5A059]">${m.pct}%</span>
+        </div>
+        <p class="text-xs text-[#9CA3AF] mt-1">${m.topics}</p>
+      </div>
+      <div class="w-full h-1.5 bg-[#111215] rounded-full overflow-hidden">
+        <div class="h-full bg-gradient-to-r from-[#1B4D3E] to-[#C5A059]" style="width:${m.pct}%"></div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ===================== CHARTS (ANALYSIS & PROFILE) =====================
+let evalChartInst = null;
+let ratingChartInst = null;
+
+function initEvalChart() {
+  const ctx = document.getElementById('evalChart');
+  if (!ctx || evalChartInst) return;
+  evalChartInst = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: ['1', '3', '5', '7', '9', '11', '13', '15', '17', '19', '21'],
+      datasets: [{
+        label: 'Advantage (White + / Black -)',
+        data: [0.2, 0.4, 0.3, 0.8, 1.1, 0.7, 1.8, -0.2, 0.5, 1.6, 3.2],
+        borderColor: '#C5A059',
+        backgroundColor: 'rgba(197, 160, 89, 0.16)',
+        fill: true,
+        tension: 0.35,
+        pointRadius: 3
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: '#9CA3AF' } } },
+      scales: {
+        x: { ticks: { color: '#9CA3AF' }, grid: { color: 'rgba(255,255,255,0.05)' } },
+        y: { ticks: { color: '#9CA3AF' }, grid: { color: 'rgba(255,255,255,0.06)' } }
+      }
+    }
+  });
+}
+
+function initRatingChart() {
+  const ctx = document.getElementById('ratingChart');
+  if (!ctx || ratingChartInst) return;
+  ratingChartInst = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+      datasets: [{
+        label: 'Rapid ELO',
+        data: [1180, 1235, 1290, 1340, 1385, 1420],
+        borderColor: '#DFBE7B',
+        backgroundColor: 'rgba(27, 77, 62, 0.35)',
+        fill: true,
+        tension: 0.3
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: '#9CA3AF' } } },
+      scales: {
+        x: { ticks: { color: '#9CA3AF' }, grid: { color: 'rgba(255,255,255,0.05)' } },
+        y: { ticks: { color: '#9CA3AF' }, grid: { color: 'rgba(255,255,255,0.06)' } }
+      }
+    }
+  });
+}
+
+function selectAnalysisSample(idx) {
+  const samples = [
+    { title: 'Move 6: Solid Central Control', desc: 'Developing the Knight to f3 and Bishop to c4 established strong pressure on f7 and the central d5 square.' },
+    { title: 'Move 14: Missed Central Fork', desc: 'Playing 14. Bd3 allowed Black to equalize. Instead, 14. Nd5! forks the Queen and threatens c7+.' },
+    { title: 'Move 21: Passed Pawn Breakthrough', desc: 'Advancing e5 created an unstoppable passed pawn, converting a +3.2 endgame advantage cleanly.' }
+  ];
+  document.getElementById('an-coach-title').textContent = samples[idx].title;
+  document.getElementById('an-coach-desc').textContent = samples[idx].desc;
+}
+
+function sendMatchToAnalysis() {
+  navigateTo('analysis');
+  showToast('Match loaded into Analysis Review.');
+}
+
+// ===================== SETTINGS & UTILS =====================
+const settingsState = { sound: true, coords: true, contrast: false, motion: false };
+function toggleSetting(key) {
+  settingsState[key] = !settingsState[key];
+  const btn = document.getElementById(`toggle-${key}`);
+  const on = settingsState[key];
+  btn.textContent = on ? 'Enabled' : 'Disabled';
+  btn.className = on
+    ? 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[#C5A059] text-[#111215]'
+    : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white/10 text-[#9CA3AF]';
+
+  if (key === 'sound') AudioFX.enabled = on;
+  if (key === 'coords') { gameState.showCoords = on; renderBoard(); }
+  if (key === 'contrast') document.body.classList.toggle('high-contrast', on);
+  if (key === 'motion') document.body.classList.toggle('reduced-motion', on);
+}
+
+function renderPieceShowcase() {
+  const pieces = [
+    { sym: 'K', name: 'King' }, { sym: 'Q', name: 'Queen' }, { sym: 'R', name: 'Rook' },
+    { sym: 'B', name: 'Bishop' }, { sym: 'N', name: 'Knight' }, { sym: 'P', name: 'Pawn' }
+  ];
+  document.getElementById('piece-showcase-grid').innerHTML = pieces.map(p => `
+    <div class="p-3 rounded-xl bg-[#111215] border border-white/10 flex flex-col items-center">
+      <div class="w-12 h-12 flex items-center justify-center">${getPieceSVG(p.sym, '3d')}</div>
+      <div class="text-xs font-medium text-[#DFBE7B] mt-1">${p.name}</div>
+    </div>
+  `).join('');
+}
+
+function showOnlineModal() { document.getElementById('online-modal').classList.remove('hidden'); }
+function closeOnlineModal() { document.getElementById('online-modal').classList.add('hidden'); }
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.remove('hidden');
+  setTimeout(() => t.classList.add('hidden'), 2400);
+}
+
+function hideSplash() {
+  const sp = document.getElementById('splash-screen');
+  if (sp) sp.classList.add('hidden');
+}
+
+function replaySplash() {
+  const sp = document.getElementById('splash-screen');
+  sp.classList.remove('hidden');
+  setTimeout(hideSplash, 1750);
+}
+
+// ===================== BOOTSTRAP =====================
+window.onload = () => {
+  if (window.lucide) lucide.createIcons();
+  document.getElementById('skip-splash-btn').onclick = hideSplash;
+  setTimeout(hideSplash, 1750);
+
+  resetMatch();
+  renderOpponents('all');
+  renderPuzzleBoard();
+  renderTrainingModules();
+  renderPieceShowcase();
+  navigateTo('home');
+};
+</script>
+</body>
+</html>
